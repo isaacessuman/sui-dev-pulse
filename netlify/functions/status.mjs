@@ -22,8 +22,16 @@ export default async () => {
     };
     return json(buildPayload({ latestRun, recent, daily, migrationRun, lastPass, source: 'history' }));
   } catch {
-    const [latestRun, mig] = await Promise.all([runChecks(), runMigrationTests('testnet')]);
-    return json(buildPayload({ latestRun, migrationRun: mig, source: 'live' }), 30);
+    // No usable history: run live, but give up before Netlify's ~10s limit rather than hang.
+    try {
+      const deadline = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000));
+      const [latestRun, mig] = await Promise.race([Promise.all([runChecks(), runMigrationTests('testnet')]), deadline]);
+      return json(buildPayload({ latestRun, migrationRun: mig, source: 'live' }), 30);
+    } catch {
+      return new Response(JSON.stringify({ error: 'Checks are taking too long right now. Try again in a minute.' }), {
+        status: 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' },
+      });
+    }
   }
 };
 

@@ -4,3 +4,19 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# Basic security headers. Inline style attributes are used by the status bars.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://graphql.testnet.sui.io; frame-ancestors 'none'; base-uri 'self'"
+
+# data/latest.json is a local-preview snapshot; never serve it on the live site.
+[[redirects]]
+  from = "/data/*"
+  to = "/404.html"
+  status = 404
+  force = true

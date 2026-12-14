@@ -18,6 +18,7 @@ const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.
 const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Copy failed'); } };
 
 let DATA = null, NET = 'all', MIG = null;
+const OPEN = new Set(); // cards the user expanded; kept open across refreshes
 
 /* ---------- tabs ---------- */
 function go(tab) {
@@ -46,9 +47,11 @@ function renderStatus(d) {
   const checks = d.checks;
   const worst = checks.some((c) => c.status === 'down') ? 'down' : checks.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
   const bad = checks.filter((c) => c.status === 'down' || c.status === 'degraded');
-  $('#headline').innerHTML = worst === 'up' ? 'Everything we check is running.'
+  const down = bad.filter((c) => c.status === 'down');
+  const head = worst === 'up' ? 'Everything we check is running.'
     : worst === 'degraded' ? `${bad.length} service${bad.length > 1 ? 's are' : ' is'} slow right now.`
-    : `${bad.filter((c) => c.status === 'down').map((c) => esc(label(c).name + (c.network !== 'all' ? ` (${c.network})` : ''))).join(', ')} ${bad.length > 1 ? 'are' : 'is'} down.`;
+    : `${down.map((c) => esc(label(c).name + (c.network !== 'all' ? ` (${c.network})` : ''))).join(', ')} ${down.length > 1 ? 'are' : 'is'} down.`;
+  if ($('#headline').innerHTML !== head) $('#headline').innerHTML = head; // aria-live: only announce real changes
   $('#subline').innerHTML = worst === 'up'
     ? 'If something fails for you, it is most likely in your code or config. <a href="#fixes" data-go="fixes">Look up your error →</a>'
     : 'It’s not just you. Details below; checks repeat every 5 minutes.';
@@ -58,9 +61,9 @@ function renderStatus(d) {
     const w = list.some((c) => c.status === 'down') ? 'down' : list.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
     const up = list.filter((c) => c.status === 'up').length;
     return `<button class="net st-${w}" data-pick="${n}" aria-label="${n}: ${WORD[w]}, ${up} of ${list.length} up">
-      <div class="n-name">${n}</div>
-      <div class="n-state">${si(w)} ${w === 'up' ? 'All good' : w === 'degraded' ? 'Slow' : w === 'down' ? 'Problems' : 'Unknown'}</div>
-      <div class="n-count">${up} of ${list.length} services up${list.length - up && w === 'up' ? ` · ${list.length - up} unknown` : ''}</div></button>`;
+      <span class="n-name">${n}</span>
+      <span class="n-state">${si(w)} ${w === 'up' ? 'All good' : w === 'degraded' ? 'Slow' : w === 'down' ? 'Problems' : 'Unknown'}</span>
+      <span class="n-count">${up} of ${list.length} services up${list.length - up && w === 'up' ? ` · ${list.length - up} unknown` : ''}</span></button>`;
   }).join('');
   $$('#nets .net').forEach((b) => b.addEventListener('click', () => setNet(b.dataset.pick, true)));
 
@@ -79,8 +82,8 @@ function renderStatus(d) {
 
 function strip(c) {
   const h = c.history24h || [];
-  if (c.daily?.length > 1) return `<div class="strip">${c.daily.slice(-30).map((x) => { const s = x.pct >= 99.5 ? 'up' : x.pct >= 95 ? 'degraded' : 'down'; return `<i style="background:${COLOR[s]}" title="${esc(x.day)}: ${x.pct}% up"></i>`; }).join('')}</div><div class="strip-l"><span>30 days</span><span>${c.uptime24h ?? '–'}% last 24h</span></div>`;
-  if (h.length > 1) return `<div class="strip">${h.slice(-48).map((x) => `<i style="background:${COLOR[x.s]}" title="${esc(fmtTime(x.t))}: ${WORD[x.s]}${x.ms != null ? `, ${x.ms} ms` : ''}"></i>`).join('')}</div><div class="strip-l"><span>last ${Math.min(h.length, 48) * 5} min</span><span>${c.uptime24h}% up</span></div>`;
+  if (c.daily?.length > 1) return `<span class="strip" aria-hidden="true">${c.daily.slice(-30).map((x) => { const s = x.pct >= 99.5 ? 'up' : x.pct >= 95 ? 'degraded' : 'down'; return `<i style="background:${COLOR[s]}" title="${esc(x.day)}: ${x.pct}% up"></i>`; }).join('')}</span><span class="strip-l"><span>30 days</span><span>${c.uptime24h != null ? `${c.uptime24h}% up last 24h` : 'uptime unknown'}</span></span>`;
+  if (h.length > 1) return `<span class="strip" aria-hidden="true">${h.slice(-48).map((x) => `<i style="background:${COLOR[x.s]}" title="${esc(fmtTime(x.t))}: ${WORD[x.s]}${x.ms != null ? `, ${x.ms} ms` : ''}"></i>`).join('')}</span><span class="strip-l"><span>last ${Math.min(h.length, 48) * 5} min</span><span>${c.uptime24h != null ? `${c.uptime24h}% up` : 'uptime unknown'}</span></span>`;
   return '';
 }
 
@@ -91,19 +94,24 @@ function renderGroups() {
     if (!list.length) return '';
     return `<section class="group"><div class="group-h"><h2>${g}</h2><span>${sub}</span></div><div class="grid">${list.map((c) => {
       const L = label(c);
-      return `<button class="svc st-${c.status}" aria-expanded="false" aria-label="${esc(L.name)} ${esc(c.network)}: ${WORD[c.status]}">
-        <div class="svc-top">${si(c.status)}<span class="svc-name">${esc(L.name)}</span>${c.network !== 'all' ? `<span class="tag">${c.network}</span>` : ''}</div>
-        <div class="svc-line"><b>${esc(L.value)}</b><span>${esc(L.hint)}</span></div>
+      return `<button class="svc st-${c.status}" data-id="${esc(c.id)}" aria-expanded="${OPEN.has(c.id)}">
+        <span class="svc-top">${si(c.status)}<span class="svc-name">${esc(L.name)}<span class="sr"> ${c.network !== 'all' ? esc(c.network) : ''}: ${WORD[c.status]}.</span></span>${c.network !== 'all' ? `<span class="tag" aria-hidden="true">${c.network}</span>` : ''}</span>
+        <span class="svc-line"><b>${esc(L.value)}</b><span>${esc(L.hint)}</span></span>
         ${strip(c)}
-        <div class="svc-more">${esc(c.detail)}${c.since && c.status !== 'up' ? `<br>Since ${esc(fmtTime(c.since))}` : ''}</div>
+        <span class="svc-more">${esc(c.detail)}${c.since && c.status !== 'up' ? `<br>Since ${esc(fmtTime(c.since))}` : ''}</span>
       </button>`;
     }).join('')}</div></section>`;
   }).join('');
-  $$('.svc').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'))));
+  $$('.svc').forEach((b) => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    if (open) OPEN.add(b.dataset.id); else OPEN.delete(b.dataset.id);
+  }));
 }
 
 function setNet(n, scroll) {
   NET = n;
+  if (!DATA) return;
   $$('.chip[data-net]').forEach((c) => c.classList.toggle('on', c.dataset.net === n));
   renderGroups();
   if (scroll) $('.toolbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -124,7 +132,7 @@ function renderMigMain() {
   const fill = (s) => s.replaceAll('{{ADDRESS}}', MIG.exampleAddress).replaceAll('{{DIGEST}}', '<TX_DIGEST>');
   const q = fill(x.graphql), rpc = fill(x.rpcRequest);
   const pill = x.pass === true ? `<span class="verified-pill">✓ Works on testnet${MIG.testedAt ? ` · tested ${esc(ago(MIG.testedAt))}` : ''}</span>`
-    : x.pass === false ? `<span class="verified-pill bad">✕ Failing now: ${esc(x.error)}</span>` : '<span class="verified-pill unk">Not tested yet</span>';
+    : x.pass === false ? `<span class="verified-pill bad">✕ Failing now: ${esc(x.error)}${x.lastPass ? ` · last worked ${esc(ago(x.lastPass))}` : ''}</span>` : '<span class="verified-pill unk">Not tested yet</span>';
   const curl = `curl -s https://graphql.testnet.sui.io/graphql \\\n  -H 'content-type: application/json' \\\n  -d '${JSON.stringify({ query: q.replace(/\s+/g, ' ') }).replaceAll("'", "'\\''")}'`;
   const runnable = !x.graphql.includes('{{DIGEST}}');
   $('#mig-main').innerHTML = `<h2>${esc(x.title)} ${pill}</h2>
@@ -147,7 +155,7 @@ function renderMigMain() {
     } catch (e) { pre.textContent = `Request failed: ${e.message}`; }
   });
 }
-$('#mig-search').addEventListener('input', (e) => renderMigList(e.target.value));
+$('#mig-search').addEventListener('input', (e) => { if (MIG) renderMigList(e.target.value); });
 
 /* ---------- fixes tab ---------- */
 function renderFixes(query = '') {
@@ -168,22 +176,51 @@ function renderFixes(query = '') {
     </article>`).join('');
   $$('#fixes [data-copy]').forEach((b) => b.addEventListener('click', () => copy(b.dataset.copy)));
 }
-$('#err-input').addEventListener('input', (e) => renderFixes(e.target.value));
+$('#err-input').addEventListener('input', (e) => { if (DATA) renderFixes(e.target.value); });
 
 /* ---------- boot ---------- */
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const STALE_MS = 20 * 60e3; // checks run every 5 min; older than this means something is wrong on our side
+
 async function load() {
-  for (const url of ['/api/status', 'data/latest.json']) {
+  // The data/latest.json snapshot is for local previews only. On the live site an old snapshot
+  // must never be shown as current status.
+  const urls = LOCAL ? ['/api/status', 'data/latest.json'] : ['/api/status'];
+  for (const url of urls) {
     try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok && (r.headers.get('content-type') || '').includes('json')) return await r.json(); } catch { /* next */ }
   }
   throw new Error('no data');
 }
+
+function staleNote(d) {
+  const old = Date.now() - Date.parse(d.lastRunAt) > STALE_MS;
+  $('#stale').hidden = !old;
+  if (old) $('#stale').textContent = `Heads up: this data is from ${ago(d.lastRunAt)}. Our checker may be having trouble, so don't rely on it right now.`;
+}
+
+// Route by hash right away, before data loads.
+const startTab = location.hash.slice(1);
+if (['status', 'migrate', 'fixes'].includes(startTab)) go(startTab);
+
 load().then((d) => {
   DATA = d; MIG = { ...d.migrations, sel: d.migrations.items[0]?.id };
-  renderStatus(d); renderMigList(); renderMigMain(); renderFixes();
+  renderStatus(d); staleNote(d); renderMigList(); renderMigMain(); renderFixes();
   $('#err-chips').innerHTML = d.fixes.map((f) => `<button class="chip" data-fix="${esc(f.id)}">${esc(f.title)}</button>`).join('');
   $$('#err-chips [data-fix]').forEach((b) => b.addEventListener('click', () => { $('#err-input').value = ''; renderFixes(); $(`#fix-${b.dataset.fix}`).scrollIntoView({ behavior: 'smooth', block: 'center' }); $(`#fix-${b.dataset.fix}`).classList.add('hit'); }));
-  const t = location.hash.slice(1); if (['status', 'migrate', 'fixes'].includes(t)) go(t);
-}).catch(() => { $('#headline').textContent = 'Could not load status data.'; $('#subline').textContent = 'Try again in a minute.'; });
-setInterval(() => load().then((d) => { DATA = { ...DATA, checks: d.checks, lastRunAt: d.lastRunAt }; renderStatus(DATA); }).catch(() => {}), 60000);
-setInterval(() => { if (DATA) $('#updated').textContent = `Updated ${ago(DATA.lastRunAt)}`; }, 15000);
+}).catch(() => {
+  $('#headline').textContent = 'Can’t load status right now.';
+  $('#subline').innerHTML = 'Try again in a minute. Meanwhile, check <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.';
+  $('#updated').textContent = 'Not loaded';
+  $('#mig-main').innerHTML = $('#fixes').innerHTML = '<p class="empty">Couldn’t load this yet. Try again in a minute.</p>';
+});
+setInterval(() => load().then((d) => { if (!DATA) return; DATA = { ...DATA, checks: d.checks, lastRunAt: d.lastRunAt }; renderStatus(DATA); staleNote(DATA); }).catch(() => {}), 60000);
+setInterval(() => { if (DATA) { $('#updated').textContent = `Updated ${ago(DATA.lastRunAt)}`; staleNote(DATA); } }, 15000);
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['status', 'migrate', 'fixes'].includes(t)) go(t); });
+// Arrow keys move between tabs (standard tablist behaviour).
+$('.tabs').addEventListener('keydown', (e) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const tabs = $$('.tabs button'), i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+  next.focus(); go(next.dataset.tab);
+});

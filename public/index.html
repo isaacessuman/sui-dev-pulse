@@ -7,7 +7,11 @@
   <meta name="description" content="Live status of the Sui faucet, GraphQL, gRPC, Walrus and explorers. Plus tested JSON-RPC to GraphQL examples and fixes for common errors.">
   <meta property="og:title" content="Sui Dev Pulse">
   <meta property="og:description" content="Is testnet down, or is it me? Live checks of the Sui faucet, GraphQL, gRPC, Walrus and explorers. Community project.">
-  <meta property="og:image" content="/assets/og.jpg">
+  <meta property="og:image" content="https://sui-dev-pulse.netlify.app/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://sui-dev-pulse.netlify.app/">
+  <meta name="twitter:image" content="https://sui-dev-pulse.netlify.app/assets/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0a0f1c">
@@ -24,22 +28,23 @@
         <span>Sui Dev Pulse</span>
         <span class="badge-community" title="Community project. Not affiliated with Mysten Labs or the Sui Foundation.">Community</span>
       </a>
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="status" aria-selected="true"><span class="ti">●</span> Status</button>
-        <button role="tab" data-tab="migrate" aria-selected="false"><span class="ti">⇄</span> <span class="long">JSON-RPC → </span>GraphQL</button>
-        <button role="tab" data-tab="fixes" aria-selected="false"><span class="ti">?</span> Fix an error</button>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" id="t-status" aria-controls="tab-status" data-tab="status" aria-selected="true"><span class="ti">●</span> Status</button>
+        <button role="tab" id="t-migrate" aria-controls="tab-migrate" data-tab="migrate" aria-selected="false"><span class="ti">⇄</span> <span class="long">JSON-RPC → </span>GraphQL</button>
+        <button role="tab" id="t-fixes" aria-controls="tab-fixes" data-tab="fixes" aria-selected="false"><span class="ti">?</span> Fix an error</button>
       </nav>
     </div>
   </header>
 
   <main id="main">
     <!-- STATUS -->
-    <section id="tab-status" class="tab active" role="tabpanel">
+    <section id="tab-status" class="tab active" role="tabpanel" aria-labelledby="t-status">
       <div class="hero">
         <div class="wrap">
           <p class="eyebrow">Is it me, or is Sui down?</p>
           <h1 id="headline" aria-live="polite">Checking…</h1>
           <p class="sub" id="subline">&nbsp;</p>
+          <p class="stale" id="stale" role="alert" hidden></p>
           <div class="nets" id="nets"></div>
         </div>
       </div>
@@ -65,7 +70,7 @@
     </section>
 
     <!-- MIGRATE -->
-    <section id="tab-migrate" class="tab" role="tabpanel" hidden>
+    <section id="tab-migrate" class="tab" role="tabpanel" aria-labelledby="t-migrate" hidden>
       <div class="wrap page">
         <div class="page-head">
           <h1>JSON-RPC → GraphQL</h1>
@@ -83,12 +88,13 @@
     </section>
 
     <!-- FIXES -->
-    <section id="tab-fixes" class="tab" role="tabpanel" hidden>
+    <section id="tab-fixes" class="tab" role="tabpanel" aria-labelledby="t-fixes" hidden>
       <div class="wrap page">
         <div class="page-head">
           <h1>Fix an error</h1>
           <p class="sub">Paste the error you got. We show the fix, which we reproduced ourselves.</p>
         </div>
+        <label for="err-input" class="sr">Paste your error message</label>
         <textarea id="err-input" rows="3" placeholder="Paste your error here, e.g. Matching variant not found"></textarea>
         <div class="chips small" id="err-chips"></div>
         <div id="fixes"></div>

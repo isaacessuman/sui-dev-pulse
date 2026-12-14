@@ -7,9 +7,9 @@ export default async () => {
   if (!storeEnabled()) return new Response('store not configured', { status: 500 });
   const run = await runChecks();
   await saveRun(run);
-  const d = new Date();
-  // Hourly, or right away if nothing has been tested yet (fresh deploy).
-  if (d.getUTCMinutes() < 5 || !(await lastMigrationRun())) {
+  // About hourly, or right away if nothing has been tested yet (fresh deploy).
+  const last = await lastMigrationRun();
+  if (!last || Date.now() - Date.parse(last.tested_at) > 55 * 60e3) {
     await saveMigrations(await runMigrationTests('testnet'));
   }
   return new Response('ok');
