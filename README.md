@@ -11,6 +11,8 @@
 | Explorers | Suiscan and SuiVision testnet pages load |
 | Official | status.sui.io summary, shown alongside |
 
+Public Sui endpoints are rate limited. If one throttles our checker (HTTP 429, gRPC `RESOURCE_EXHAUSTED`, "too many requests"), the check shows **Rate limited** instead of Slow or Down, and it doesn't count against uptime. A single Slow reading can also be throttling; if it still shows on the next run, it's real.
+
 Also on the page:
 
 - **Migrate to GraphQL**: 12 common JSON-RPC calls with their GraphQL replacement. Every query is re-run against live testnet every hour, and each card shows whether it currently works. Each card has Copy, Copy as curl and a ▶ Run button that queries testnet from your browser. A companion to the [official migration guide](https://docs.sui.io/develop/accessing-data/json-rpc-migration), not a replacement.
