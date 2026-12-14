@@ -3,58 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sui Dev Pulse: is it me, or is testnet down?</title>
-  <meta name="description" content="Community health checks for the Sui services devs actually use: faucet, GraphQL, gRPC, Walrus and explorers. Plus tested JSON-RPC to GraphQL examples.">
+  <title>Sui Dev Pulse · Is testnet down, or is it me?</title>
+  <meta name="description" content="Live status of the Sui faucet, GraphQL, gRPC, Walrus and explorers. Plus tested JSON-RPC to GraphQL examples and fixes for common errors.">
+  <meta property="og:title" content="Sui Dev Pulse">
+  <meta property="og:description" content="Is testnet down, or is it me? Live checks of the Sui faucet, GraphQL, gRPC, Walrus and explorers. Community project.">
+  <meta property="og:image" content="/assets/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0a0f1c">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <div class="brand">
-        <span class="dot" id="overall-dot"></span>
-        <div>
-          <h1>Sui Dev Pulse</h1>
-          <p class="tag">Is it me, or is testnet down? Live checks of the things Sui devs actually hit.</p>
-        </div>
-      </div>
-      <nav>
-        <button data-tab="status" class="active">Status</button>
-        <button data-tab="migrate">Migrate to GraphQL</button>
-        <button data-tab="fixes">Tested fixes</button>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="#status" data-go="status">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
+        <span>Sui Dev Pulse</span>
+        <span class="badge-community" title="Community project. Not affiliated with Mysten Labs or the Sui Foundation.">Community</span>
+      </a>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="status" aria-selected="true"><span class="ti">●</span> Status</button>
+        <button role="tab" data-tab="migrate" aria-selected="false"><span class="ti">⇄</span> <span class="long">JSON-RPC → </span>GraphQL</button>
+        <button role="tab" data-tab="fixes" aria-selected="false"><span class="ti">?</span> Fix an error</button>
       </nav>
     </div>
   </header>
 
-  <div class="wrap notice">
-    Community project. Not affiliated with Mysten Labs or the Sui Foundation.
-    For validators and public RPC, the official page is <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.
-    All checks here are read-only: nothing signs, nothing requests coins.
-  </div>
+  <main id="main">
+    <!-- STATUS -->
+    <section id="tab-status" class="tab active" role="tabpanel">
+      <div class="hero">
+        <div class="wrap">
+          <p class="eyebrow">Is it me, or is Sui down?</p>
+          <h1 id="headline" aria-live="polite">Checking…</h1>
+          <p class="sub" id="subline">&nbsp;</p>
+          <div class="nets" id="nets"></div>
+        </div>
+      </div>
 
-  <main class="wrap">
-    <section id="tab-status" class="tab active">
-      <div class="summary" id="summary">Loading…</div>
-      <div id="groups"></div>
+      <div class="wrap">
+        <div class="faucet-strip" id="faucet"></div>
+
+        <div class="toolbar">
+          <div class="chips" role="group" aria-label="Filter by network">
+            <button class="chip on" data-net="all">All</button>
+            <button class="chip" data-net="mainnet">Mainnet</button>
+            <button class="chip" data-net="testnet">Testnet</button>
+            <button class="chip" data-net="devnet">Devnet</button>
+          </div>
+          <div class="refresh"><span class="pulse-dot"></span> <span id="updated">…</span></div>
+        </div>
+
+        <div id="groups"></div>
+
+        <p class="fine">Checked every 5 minutes, read-only (nothing signs, nothing requests coins).
+          Validators and public RPC are covered officially at <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.</p>
+      </div>
     </section>
 
-    <section id="tab-migrate" class="tab">
-      <p class="lead">Public full nodes stopped serving JSON-RPC. Here are GraphQL replacements for the most common calls.
-        Every query below is <strong>run against live testnet every hour</strong>, and the badge shows the result.
-        For the full mapping (including gRPC), see the <a href="https://docs.sui.io/develop/accessing-data/json-rpc-migration" target="_blank" rel="noopener">official migration guide</a>.</p>
-      <p class="meta" id="mig-meta"></p>
-      <div id="migrations"></div>
+    <!-- MIGRATE -->
+    <section id="tab-migrate" class="tab" role="tabpanel" hidden>
+      <div class="wrap page">
+        <div class="page-head">
+          <h1>JSON-RPC → GraphQL</h1>
+          <p class="sub">Getting <code>Method not found … deprecated</code>? Pick the call you used. You get the GraphQL version, tested on live testnet every hour.</p>
+        </div>
+        <div class="cook">
+          <aside class="cook-list">
+            <input id="mig-search" type="search" placeholder="Search calls, e.g. getBalance" aria-label="Search calls">
+            <ul id="mig-list"></ul>
+            <a class="guide-link" href="https://docs.sui.io/develop/accessing-data/json-rpc-migration" target="_blank" rel="noopener">Full official guide (incl. gRPC) ↗</a>
+          </aside>
+          <article class="cook-main" id="mig-main"></article>
+        </div>
+      </div>
     </section>
 
-    <section id="tab-fixes" class="tab">
-      <p class="lead">Errors we have seen devs hit, with fixes we reproduced ourselves. Each card says how and when it was verified.</p>
-      <div id="fixes"></div>
+    <!-- FIXES -->
+    <section id="tab-fixes" class="tab" role="tabpanel" hidden>
+      <div class="wrap page">
+        <div class="page-head">
+          <h1>Fix an error</h1>
+          <p class="sub">Paste the error you got. We show the fix, which we reproduced ourselves.</p>
+        </div>
+        <textarea id="err-input" rows="3" placeholder="Paste your error here, e.g. Matching variant not found"></textarea>
+        <div class="chips small" id="err-chips"></div>
+        <div id="fixes"></div>
+        <p class="fine">Missing your error? Ask in the Sui Discord #dev-discussion.</p>
+      </div>
     </section>
   </main>
 
-  <footer class="wrap">
-    <span id="updated"></span>
-    · Open source (MIT) · Built by a community member · Spot something wrong? Tell us in the Sui Discord.
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span><img src="assets/logo.svg" alt="" width="18" height="18"> Sui Dev Pulse · community project, not affiliated with Mysten Labs or the Sui Foundation</span>
+      <span>Open source · MIT</span>
+    </div>
   </footer>
+
+  <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
 </body>
 </html>
