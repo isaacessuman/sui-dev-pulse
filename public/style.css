@@ -170,6 +170,7 @@ textarea { margin-top: 18px; resize: vertical; font: 14px var(--mono); }
 .svc-top, .svc-line, .strip, .strip-l, .svc-more { width: 100%; }
 .svc[aria-expanded="true"] .svc-more { display: block; }
 .stale { margin: 14px 0 0; background: rgba(251,179,21,.12); border: 1px solid rgba(251,179,21,.4); color: #ffd98a; border-radius: 10px; padding: 10px 12px; max-width: 720px; font-size: 14px; }
+.ratenote { margin: 14px 0 0; background: rgba(133,146,169,.12); border: 1px solid rgba(133,146,169,.35); color: var(--text, #dfe6f3); border-radius: 10px; padding: 10px 12px; max-width: 720px; font-size: 14px; }
 .cmd pre { min-width: 0; }
 .steps dd, .fix { min-width: 0; }
 @media (max-width: 560px) { .steps { grid-template-columns: minmax(0, 1fr); } }

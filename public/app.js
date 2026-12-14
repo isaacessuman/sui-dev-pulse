@@ -33,6 +33,7 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-go
 /* ---------- short, plain labels per check ---------- */
 function label(c) {
   const base = { name: c.name.replace(/\s*\((mainnet|testnet|devnet)\)/, '').replace(' (testnet page loads)', ''), value: WORD[c.status], hint: c.latencyMs != null ? `${c.latencyMs} ms` : '' };
+  if (c.rateLimited) return { ...base, name: c.group === 'gRPC' ? 'gRPC full node' : c.id.startsWith('faucet-') ? 'Faucet' : base.name, value: 'Rate limited', hint: 'not an outage' };
   if (c.group === 'GraphQL' && c.lagS != null) return { ...base, value: c.lagS <= 5 ? 'Live' : `${c.lagS}s behind`, hint: `${c.latencyMs} ms` };
   if (c.group === 'gRPC') return { ...base, name: 'gRPC full node', value: c.status === 'up' ? 'Responding' : WORD[c.status] };
   if (c.id.startsWith('faucet-') && c.balanceSui != null) return { ...base, name: 'Faucet', value: `${compact(c.balanceSui)} SUI left`, hint: `${c.amountSui} SUI / request` };
@@ -54,7 +55,14 @@ function renderStatus(d) {
   if ($('#headline').innerHTML !== head) $('#headline').innerHTML = head; // aria-live: only announce real changes
   $('#subline').innerHTML = worst === 'up'
     ? 'If something fails for you, it is most likely in your code or config. <a href="#fixes" data-go="fixes">Look up your error →</a>'
-    : 'It’s not just you. Details below; checks repeat every 5 minutes.';
+    : worst === 'degraded'
+      ? 'Public endpoints are rate limited, so “Slow” can mean our checker got throttled, not an outage. If it still shows next check (5 min), it’s real.'
+      : 'It’s not just you. Details below; checks repeat every 5 minutes.';
+  const limited = checks.filter((c) => c.rateLimited).length;
+  $('#ratenote').hidden = !limited;
+  $('#ratenote').textContent = limited
+    ? `${limited} check${limited > 1 ? 's were' : ' was'} rate limited this run. That means the public endpoint throttled our checker, not that it’s down. We’ll retry in 5 minutes.`
+    : '';
 
   $('#nets').innerHTML = ['mainnet', 'testnet', 'devnet'].map((n) => {
     const list = checks.filter((c) => c.network === n);

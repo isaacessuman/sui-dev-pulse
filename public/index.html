@@ -45,6 +45,7 @@
           <h1 id="headline" aria-live="polite">Checking…</h1>
           <p class="sub" id="subline">&nbsp;</p>
           <p class="stale" id="stale" role="alert" hidden></p>
+          <p class="ratenote" id="ratenote" hidden></p>
           <div class="nets" id="nets"></div>
         </div>
       </div>
@@ -65,6 +66,7 @@
         <div id="groups"></div>
 
         <p class="fine">Checked every 5 minutes, read-only (nothing signs, nothing requests coins).
+          Public endpoints are rate limited, so a single “Slow” or “Rate limited” reading can be our checker getting throttled, not an outage.
           Validators and public RPC are covered officially at <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.</p>
       </div>
     </section>
