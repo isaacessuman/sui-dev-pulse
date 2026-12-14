@@ -16,7 +16,7 @@ PR title: Add Sui Dev Pulse to dApp Development > Misc
 
 ## Homepage or Repo or Download Link
 
-- Homepage: https://sui-dev-pulse.netlify.app
+- Homepage: https://suidevpulse.xyz
 - Repo: https://github.com/isaacessuman/sui-dev-pulse
 
 ## Description

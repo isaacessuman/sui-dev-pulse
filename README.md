@@ -18,7 +18,7 @@ Also on the page:
 - **Migrate to GraphQL**: 12 common JSON-RPC calls with their GraphQL replacement. Every query is re-run against live testnet every hour, and each card shows whether it currently works. Each card has Copy, Copy as curl and a ▶ Run button that queries testnet from your browser. A companion to the [official migration guide](https://docs.sui.io/develop/accessing-data/json-rpc-migration), not a replacement.
 - **Fix an error**: paste an error message and get the matching fix (why, fix, a command to try), each reproduced by us with how and when it was verified.
 
-Live at https://sui-dev-pulse.netlify.app
+Live at https://suidevpulse.xyz
 
 ## Safety
 All checks are read-only. Nothing signs a transaction, requests coins or touches a private key. The faucet check only reads the free `GET /v3/challenge` endpoint, plus the faucet address balance via GraphQL.
