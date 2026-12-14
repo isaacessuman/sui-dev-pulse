@@ -44,7 +44,7 @@ function label(c) {
 /* ---------- status tab ---------- */
 function renderStatus(d) {
   const checks = d.checks;
-  const worst = checks.reduce((w, c) => (RANK[c.status] > RANK[w] ? c.status : w), 'up');
+  const worst = checks.some((c) => c.status === 'down') ? 'down' : checks.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
   const bad = checks.filter((c) => c.status === 'down' || c.status === 'degraded');
   $('#headline').innerHTML = worst === 'up' ? 'Everything we check is running.'
     : worst === 'degraded' ? `${bad.length} service${bad.length > 1 ? 's are' : ' is'} slow right now.`
@@ -55,12 +55,12 @@ function renderStatus(d) {
 
   $('#nets').innerHTML = ['mainnet', 'testnet', 'devnet'].map((n) => {
     const list = checks.filter((c) => c.network === n);
-    const w = list.reduce((a, c) => (RANK[c.status] > RANK[a] ? c.status : a), 'up');
+    const w = list.some((c) => c.status === 'down') ? 'down' : list.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
     const up = list.filter((c) => c.status === 'up').length;
     return `<button class="net st-${w}" data-pick="${n}" aria-label="${n}: ${WORD[w]}, ${up} of ${list.length} up">
       <div class="n-name">${n}</div>
       <div class="n-state">${si(w)} ${w === 'up' ? 'All good' : w === 'degraded' ? 'Slow' : w === 'down' ? 'Problems' : 'Unknown'}</div>
-      <div class="n-count">${up} of ${list.length} services up</div></button>`;
+      <div class="n-count">${up} of ${list.length} services up${list.length - up && w === 'up' ? ` · ${list.length - up} unknown` : ''}</div></button>`;
   }).join('');
   $$('#nets .net').forEach((b) => b.addEventListener('click', () => setNet(b.dataset.pick, true)));
 
