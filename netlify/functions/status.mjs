@@ -1,4 +1,4 @@
-// GET /api/status: what the page shows. Reads Supabase; falls back to a live run.
+// GET /api/status: what the page shows. Reads stored history; falls back to a live run.
 import { runChecks } from '../../lib/checks.mjs';
 import { runMigrationTests } from '../../lib/migrations.mjs';
 import { storeEnabled, recentResults, dailyUptime, lastMigrationRun, lastPassPerMigration } from '../../lib/store.mjs';
