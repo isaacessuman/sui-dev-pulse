@@ -7,8 +7,10 @@ create table if not exists check_results (
   check_id    text        not null,
   status      text        not null check (status in ('up','degraded','down','unknown')),
   latency_ms  integer,
-  detail      text
+  detail      text,
+  meta        jsonb
 );
+alter table check_results add column if not exists meta jsonb;
 create index if not exists check_results_check_time on check_results (check_id, run_at desc);
 create index if not exists check_results_time on check_results (run_at desc);
 

@@ -18,7 +18,7 @@ export default async () => {
     const { results: names } = await import('../../lib/names.mjs').then((m) => ({ results: m.NAMES }));
     const latestRun = {
       startedAt: lastAt,
-      results: latest.map((r) => ({ id: r.check_id, ...(names[r.check_id] || { name: r.check_id, group: 'Other' }), status: r.status, latencyMs: r.latency_ms, detail: r.detail })),
+      results: latest.map((r) => ({ id: r.check_id, ...(names[r.check_id] || { name: r.check_id, group: 'Other' }), status: r.status, latencyMs: r.latency_ms, detail: r.detail, ...(r.meta || {}) })),
     };
     return json(buildPayload({ latestRun, recent, daily, migrationRun, lastPass, source: 'history' }));
   } catch {
