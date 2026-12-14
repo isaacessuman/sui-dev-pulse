@@ -1,0 +1,14 @@
+{
+  "name": "sui-dev-pulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community health page for the Sui services devs actually use: faucet, GraphQL, gRPC, Walrus, explorers. Not affiliated with Mysten Labs or the Sui Foundation.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node scripts/local.mjs",
+    "test:migrations": "node scripts/local.mjs --migrations-only",
+    "serve": "npx --yes http-server public -p 8787 -c-1 --silent"
+  }
+}

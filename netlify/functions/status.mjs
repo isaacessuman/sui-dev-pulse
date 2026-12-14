@@ -1,0 +1,30 @@
+// GET /api/status: what the page shows. Reads Supabase; falls back to a live run.
+import { runChecks } from '../../lib/checks.mjs';
+import { runMigrationTests } from '../../lib/migrations.mjs';
+import { storeEnabled, recentResults, dailyUptime, lastMigrationRun, lastPassPerMigration } from '../../lib/store.mjs';
+import { buildPayload } from '../../lib/payload.mjs';
+
+const json = (body, maxAge = 60) => new Response(JSON.stringify(body), {
+  headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${maxAge}`, 'access-control-allow-origin': '*' },
+});
+
+export default async () => {
+  try {
+    if (!storeEnabled()) throw new Error('no store');
+    const [recent, daily, migrationRun, lastPass] = await Promise.all([recentResults(24), dailyUptime(90), lastMigrationRun(), lastPassPerMigration()]);
+    if (!recent?.length) throw new Error('no data yet');
+    const lastAt = recent[recent.length - 1].run_at;
+    const latest = recent.filter((r) => r.run_at === lastAt);
+    const { results: names } = await import('../../lib/names.mjs').then((m) => ({ results: m.NAMES }));
+    const latestRun = {
+      startedAt: lastAt,
+      results: latest.map((r) => ({ id: r.check_id, ...(names[r.check_id] || { name: r.check_id, group: 'Other' }), status: r.status, latencyMs: r.latency_ms, detail: r.detail })),
+    };
+    return json(buildPayload({ latestRun, recent, daily, migrationRun, lastPass, source: 'history' }));
+  } catch {
+    const [latestRun, mig] = await Promise.all([runChecks(), runMigrationTests('testnet')]);
+    return json(buildPayload({ latestRun, migrationRun: mig, source: 'live' }), 30);
+  }
+};
+
+export const config = { path: '/api/status' };

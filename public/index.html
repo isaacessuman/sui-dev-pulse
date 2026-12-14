@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sui Dev Pulse: is it me, or is testnet down?</title>
+  <meta name="description" content="Community health checks for the Sui services devs actually use: faucet, GraphQL, gRPC, Walrus and explorers. Plus tested JSON-RPC to GraphQL examples.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <span class="dot" id="overall-dot"></span>
+        <div>
+          <h1>Sui Dev Pulse</h1>
+          <p class="tag">Is it me, or is testnet down? Live checks of the things Sui devs actually hit.</p>
+        </div>
+      </div>
+      <nav>
+        <button data-tab="status" class="active">Status</button>
+        <button data-tab="migrate">Migrate to GraphQL</button>
+        <button data-tab="fixes">Tested fixes</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap notice">
+    Community project. Not affiliated with Mysten Labs or the Sui Foundation.
+    For validators and public RPC, the official page is <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.
+    All checks here are read-only: nothing signs, nothing requests coins.
+  </div>
+
+  <main class="wrap">
+    <section id="tab-status" class="tab active">
+      <div class="summary" id="summary">Loading…</div>
+      <div id="groups"></div>
+    </section>
+
+    <section id="tab-migrate" class="tab">
+      <p class="lead">Public full nodes stopped serving JSON-RPC. Here are GraphQL replacements for the most common calls.
+        Every query below is <strong>run against live testnet every hour</strong>, and the badge shows the result.
+        For the full mapping (including gRPC), see the <a href="https://docs.sui.io/develop/accessing-data/json-rpc-migration" target="_blank" rel="noopener">official migration guide</a>.</p>
+      <p class="meta" id="mig-meta"></p>
+      <div id="migrations"></div>
+    </section>
+
+    <section id="tab-fixes" class="tab">
+      <p class="lead">Errors we have seen devs hit, with fixes we reproduced ourselves. Each card says how and when it was verified.</p>
+      <div id="fixes"></div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span id="updated"></span>
+    · Open source (MIT) · Built by a community member · Spot something wrong? Tell us in the Sui Discord.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
