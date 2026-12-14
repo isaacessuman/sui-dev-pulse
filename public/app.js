@@ -44,16 +44,27 @@ function label(c) {
 }
 
 /* ---------- status tab ---------- */
+// Worst state wins; if nothing answered clearly, say "unknown" instead of "all good".
+function overall(list) {
+  if (list.some((c) => c.status === 'down')) return 'down';
+  if (list.some((c) => c.status === 'degraded')) return 'degraded';
+  if (list.length && !list.some((c) => c.status === 'up')) return 'unknown';
+  return 'up';
+}
+
 function renderStatus(d) {
   const checks = d.checks;
-  const worst = checks.some((c) => c.status === 'down') ? 'down' : checks.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
+  const worst = overall(checks);
   const bad = checks.filter((c) => c.status === 'down' || c.status === 'degraded');
   const down = bad.filter((c) => c.status === 'down');
-  const head = worst === 'up' ? 'Everything we check is running.'
+  const head = worst === 'unknown' ? 'We can’t confirm status right now.'
+    : worst === 'up' ? 'Everything we check is running.'
     : worst === 'degraded' ? `${bad.length} service${bad.length > 1 ? 's are' : ' is'} slow right now.`
     : `${down.map((c) => esc(label(c).name + (c.network !== 'all' ? ` (${c.network})` : ''))).join(', ')} ${down.length > 1 ? 'are' : 'is'} down.`;
   if ($('#headline').innerHTML !== head) $('#headline').innerHTML = head; // aria-live: only announce real changes
-  $('#subline').innerHTML = worst === 'up'
+  $('#subline').innerHTML = worst === 'unknown'
+    ? 'Our checks didn’t get a clear answer this run (often rate limiting). Check <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a> meanwhile.'
+    : worst === 'up'
     ? 'If something fails for you, it is most likely in your code or config. <a href="#fixes" data-go="fixes">Look up your error →</a>'
     : worst === 'degraded'
       ? 'Public endpoints are rate limited, so “Slow” can mean our checker got throttled, not an outage. If it still shows next check (5 min), it’s real.'
@@ -66,7 +77,7 @@ function renderStatus(d) {
 
   $('#nets').innerHTML = ['mainnet', 'testnet', 'devnet'].map((n) => {
     const list = checks.filter((c) => c.network === n);
-    const w = list.some((c) => c.status === 'down') ? 'down' : list.some((c) => c.status === 'degraded') ? 'degraded' : 'up';
+    const w = overall(list);
     const up = list.filter((c) => c.status === 'up').length;
     return `<button class="net st-${w}" data-pick="${n}" aria-label="${n}: ${WORD[w]}, ${up} of ${list.length} up">
       <span class="n-name">${n}</span>
@@ -88,10 +99,16 @@ function renderStatus(d) {
   $('#updated').title = fmtTime(d.lastRunAt);
 }
 
+// Label the strip by the time it really covers (runs can be missed).
+function spanLabel(h) {
+  const min = Math.round((Date.parse(h[h.length - 1].t) - Date.parse(h[0].t)) / 60e3) + 5;
+  return min < 120 ? `last ${min} min` : `last ${Math.round(min / 60)} h`;
+}
+
 function strip(c) {
   const h = c.history24h || [];
   if (c.daily?.length > 1) return `<span class="strip" aria-hidden="true">${c.daily.slice(-30).map((x) => { const s = x.pct >= 99.5 ? 'up' : x.pct >= 95 ? 'degraded' : 'down'; return `<i style="background:${COLOR[s]}" title="${esc(x.day)}: ${x.pct}% up"></i>`; }).join('')}</span><span class="strip-l"><span>30 days</span><span>${c.uptime24h != null ? `${c.uptime24h}% up last 24h` : 'uptime unknown'}</span></span>`;
-  if (h.length > 1) return `<span class="strip" aria-hidden="true">${h.slice(-48).map((x) => `<i style="background:${COLOR[x.s]}" title="${esc(fmtTime(x.t))}: ${WORD[x.s]}${x.ms != null ? `, ${x.ms} ms` : ''}"></i>`).join('')}</span><span class="strip-l"><span>last ${Math.min(h.length, 48) * 5} min</span><span>${c.uptime24h != null ? `${c.uptime24h}% up` : 'uptime unknown'}</span></span>`;
+  if (h.length > 1) return `<span class="strip" aria-hidden="true">${h.slice(-48).map((x) => `<i style="background:${COLOR[x.s]}" title="${esc(fmtTime(x.t))}: ${WORD[x.s]}${x.ms != null ? `, ${x.ms} ms` : ''}"></i>`).join('')}</span><span class="strip-l"><span>${spanLabel(h.slice(-48))}</span><span>${c.uptime24h != null ? `${c.uptime24h}% up` : 'uptime unknown'}</span></span>`;
   return '';
 }
 
@@ -210,18 +227,19 @@ function staleNote(d) {
 const startTab = location.hash.slice(1);
 if (['status', 'migrate', 'fixes'].includes(startTab)) go(startTab);
 
-load().then((d) => {
+function init(d) {
   DATA = d; MIG = { ...d.migrations, sel: d.migrations.items[0]?.id };
   renderStatus(d); staleNote(d); renderMigList(); renderMigMain(); renderFixes();
   $('#err-chips').innerHTML = d.fixes.map((f) => `<button class="chip" data-fix="${esc(f.id)}">${esc(f.title)}</button>`).join('');
   $$('#err-chips [data-fix]').forEach((b) => b.addEventListener('click', () => { $('#err-input').value = ''; renderFixes(); $(`#fix-${b.dataset.fix}`).scrollIntoView({ behavior: 'smooth', block: 'center' }); $(`#fix-${b.dataset.fix}`).classList.add('hit'); }));
-}).catch(() => {
+}
+load().then(init).catch(() => {
   $('#headline').textContent = 'Can’t load status right now.';
   $('#subline').innerHTML = 'Try again in a minute. Meanwhile, check <a href="https://status.sui.io" target="_blank" rel="noopener">status.sui.io</a>.';
   $('#updated').textContent = 'Not loaded';
   $('#mig-main').innerHTML = $('#fixes').innerHTML = '<p class="empty">Couldn’t load this yet. Try again in a minute.</p>';
 });
-setInterval(() => load().then((d) => { if (!DATA) return; DATA = { ...DATA, checks: d.checks, lastRunAt: d.lastRunAt }; renderStatus(DATA); staleNote(DATA); }).catch(() => {}), 60000);
+setInterval(() => load().then((d) => { if (!DATA) return init(d); DATA = { ...DATA, checks: d.checks, lastRunAt: d.lastRunAt }; renderStatus(DATA); staleNote(DATA); }).catch(() => {}), 60000);
 setInterval(() => { if (DATA) { $('#updated').textContent = `Updated ${ago(DATA.lastRunAt)}`; staleNote(DATA); } }, 15000);
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['status', 'migrate', 'fixes'].includes(t)) go(t); });
 // Arrow keys move between tabs (standard tablist behaviour).

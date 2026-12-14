@@ -5,14 +5,19 @@ import { storeEnabled, saveRun, saveMigrations, lastMigrationRun } from '../../l
 
 export default async () => {
   if (!storeEnabled()) return new Response('store not configured', { status: 500 });
-  const run = await runChecks();
-  await saveRun(run);
-  // About hourly, or right away if nothing has been tested yet (fresh deploy).
-  const last = await lastMigrationRun();
-  if (!last || Date.now() - Date.parse(last.tested_at) > 55 * 60e3) {
-    await saveMigrations(await runMigrationTests('testnet'));
+  try {
+    const run = await runChecks();
+    await saveRun(run);
+    // About hourly, or right away if nothing has been tested yet (fresh deploy).
+    const last = await lastMigrationRun();
+    if (!last || Date.now() - Date.parse(last.tested_at) > 55 * 60e3) {
+      await saveMigrations(await runMigrationTests('testnet'));
+    }
+    return new Response('ok');
+  } catch (e) {
+    console.error('check run failed:', e?.message || e); // shows up in Netlify function logs
+    throw e;
   }
-  return new Response('ok');
 };
 
 export const config = { schedule: '*/5 * * * *' };

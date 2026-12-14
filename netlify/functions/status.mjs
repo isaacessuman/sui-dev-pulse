@@ -21,7 +21,8 @@ export default async () => {
       results: latest.map((r) => ({ id: r.check_id, ...(names[r.check_id] || { name: r.check_id, group: 'Other' }), status: r.status, latencyMs: r.latency_ms, detail: r.detail, ...(r.meta || {}) })),
     };
     return json(buildPayload({ latestRun, recent, daily, migrationRun, lastPass, source: 'history' }));
-  } catch {
+  } catch (e) {
+    console.error('history read failed, running live:', e?.message || e);
     // No usable history: run live, but give up before Netlify's ~10s limit rather than hang.
     try {
       const deadline = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000));
